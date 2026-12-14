@@ -33,6 +33,16 @@ export default async function DeckPage({
         {deck.name}
       </h1>
 
+      {/* No cards, no Study button: the empty state below stands in for it. */}
+      {cards.length > 0 && (
+        <Link
+          href={`/decks/${deck.id}/study`}
+          className="mt-6 inline-block rounded bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+        >
+          Study
+        </Link>
+      )}
+
       <AddCardForm deckId={deck.id} />
 
       {cards.length === 0 ? (

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { nextBox } from "./leitner";
 
 // Server-only data access. Never import this from a client component:
 // it reads SUPABASE_SECRET_KEY, which must never reach the browser.
@@ -137,4 +138,39 @@ export async function deleteCard(
     .select("id");
   if (error) throw new Error(`Could not delete card: ${error.message}`);
   return data.length > 0;
+}
+
+// Grades one card. The new box is computed here, from the box stored in the
+// database; the caller only says right or wrong and never supplies a box.
+// The card must be in a deck that belongs to the owner, checked in the same
+// query that loads it, so another owner's card is never read or changed.
+// Returns the card's deck ID, or null when the card is missing or not theirs.
+export async function gradeCard(
+  ownerId: string,
+  cardId: string,
+  correct: boolean,
+): Promise<string | null> {
+  const { data, error } = await db()
+    .from("cards")
+    .select("id, deck_id, box, decks!inner(owner_id)")
+    .eq("id", cardId)
+    .eq("decks.owner_id", ownerId)
+    .maybeSingle();
+  if (error) throw new Error(`Could not load card: ${error.message}`);
+  if (!data) return null;
+
+  // The update matches the box just read and must change a row. If the card
+  // was deleted, or graded from another tab, in the meantime, the grade is
+  // rejected instead of reporting a save that never happened.
+  const { data: updated, error: updateError } = await db()
+    .from("cards")
+    .update({ box: nextBox(data.box, correct) })
+    .eq("id", cardId)
+    .eq("box", data.box)
+    .select("id");
+  if (updateError) {
+    throw new Error(`Could not save card: ${updateError.message}`);
+  }
+  if (updated.length === 0) return null;
+  return data.deck_id;
 }

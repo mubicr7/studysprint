@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { createCard, createDeck, deleteCard, deleteDeck } from "@/lib/db";
+import {
+  createCard,
+  createDeck,
+  deleteCard,
+  deleteDeck,
+  gradeCard,
+} from "@/lib/db";
 import { getOrCreateOwnerId, getOwnerId } from "@/lib/owner";
 import { isUuid } from "@/lib/uuid";
 import {
@@ -106,5 +112,26 @@ export async function deleteCardAction(
   const deleted = await deleteCard(ownerId, deckId, cardId);
   if (!deleted) notFound();
 
+  revalidatePath(`/decks/${deckId}`);
+}
+
+// Grades one card during a study session. The request carries only the card
+// ID and right/wrong: the server loads the stored box, applies the Leitner
+// transition and saves it, so a tampered request can't pick a box. A
+// malformed ID, no owner cookie, a missing card and another owner's card are
+// all rejected with a 404 and change nothing. Never mints an owner cookie.
+export async function gradeCardAction(
+  cardId: string,
+  correct: boolean,
+): Promise<void> {
+  // Server Actions are public endpoints: check the types at runtime too.
+  if (!isUuid(cardId) || typeof correct !== "boolean") notFound();
+  const ownerId = await getOwnerId();
+  if (!ownerId) notFound();
+
+  const deckId = await gradeCard(ownerId, cardId, correct);
+  if (!deckId) notFound();
+
+  // So the deck page shows the new boxes when the learner goes back to it.
   revalidatePath(`/decks/${deckId}`);
 }
