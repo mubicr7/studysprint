@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createDeck } from "@/lib/db";
-import { getOrCreateOwnerId } from "@/lib/owner";
+import { notFound, redirect } from "next/navigation";
+import { createDeck, deleteDeck } from "@/lib/db";
+import { getOrCreateOwnerId, getOwnerId } from "@/lib/owner";
+import { isUuid } from "@/lib/uuid";
 import { validateDeck, type DeckField } from "@/lib/validation";
 
 export type CreateDeckState = {
@@ -26,4 +28,20 @@ export async function createDeckAction(
   await createDeck(ownerId, result.values.name);
   revalidatePath("/");
   return { name: "", errors: {} };
+}
+
+// Deletes a deck (its cards go with it) and returns to the home page. A
+// malformed id, a visitor with no owner cookie, a missing deck and another
+// owner's deck are all rejected the same way, with a 404, and delete nothing.
+export async function deleteDeckAction(deckId: string): Promise<void> {
+  if (!isUuid(deckId)) notFound();
+  // Read-only on purpose: a delete request must never mint an owner cookie.
+  const ownerId = await getOwnerId();
+  if (!ownerId) notFound();
+
+  const deleted = await deleteDeck(ownerId, deckId);
+  if (!deleted) notFound();
+
+  revalidatePath("/");
+  redirect("/");
 }
