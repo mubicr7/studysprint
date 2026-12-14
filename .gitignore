@@ -1,5 +1,12 @@
-.env* 
-node_modules 
-.next 
-.vercel 
+node_modules
+.next
+.vercel
 .DS_Store
+
+# Real env files stay ignored; the example is committed.
+.env*
+!.env.example
+
+# Generated
+next-env.d.ts
+*.tsbuildinfo
