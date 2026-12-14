@@ -6,8 +6,19 @@ an anonymous cookie.
 
 Built with Next.js (App Router, TypeScript), Tailwind, Supabase Postgres and Vitest.
 
-> **Status: work in progress.** You can create decks and see them listed on the
-> home page. Cards and study mode are being built one ticket at a time.
+## What it does
+
+- **Decks and cards:** create decks (name required, up to 100 characters), add
+  cards to them (front and back required, up to 200 characters each) and delete
+  cards or whole decks. Deleting is immediate: there is no confirmation, and
+  deleting a deck also deletes its cards.
+- **Study mode:** open a deck, reveal each answer, then mark "I knew it" or "I
+  missed it". A correct answer moves the card up one Leitner box (1 to 5), a
+  wrong answer sends it back to box 1, and cards in lower boxes come first. Each
+  answer is saved straight away, and a session ends with a "correct / missed"
+  summary.
+- **No login:** your decks belong to an anonymous cookie that is created the first
+  time you make a deck. Clearing cookies or switching browser means starting over.
 
 ## Local setup
 
