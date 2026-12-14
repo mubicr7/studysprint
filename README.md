@@ -6,8 +6,8 @@ an anonymous cookie.
 
 Built with Next.js (App Router, TypeScript), Tailwind, Supabase Postgres and Vitest.
 
-> **Status: work in progress.** The app currently serves a placeholder home page.
-> Decks and study mode are being built one ticket at a time.
+> **Status: work in progress.** You can create decks and see them listed on the
+> home page. Cards and study mode are being built one ticket at a time.
 
 ## Local setup
 
