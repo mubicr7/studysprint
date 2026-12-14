@@ -5,6 +5,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 // it reads SUPABASE_SECRET_KEY, which must never reach the browser.
 
 export type Deck = { id: string; name: string; created_at: string };
+export type Card = {
+  id: string;
+  front: string;
+  back: string;
+  box: number;
+  created_at: string;
+};
 
 let client: SupabaseClient | undefined;
 
@@ -72,5 +79,62 @@ export async function deleteDeck(
     .eq("owner_id", ownerId)
     .select("id");
   if (error) throw new Error(`Could not delete deck: ${error.message}`);
+  return data.length > 0;
+}
+
+// Cards inherit ownership through their deck. A deck that is missing or
+// belongs to another owner gives an empty list, never someone else's cards.
+export async function listCards(
+  ownerId: string,
+  deckId: string,
+): Promise<Card[]> {
+  const { data, error } = await db()
+    .from("cards")
+    .select("id, front, back, box, created_at, decks!inner(owner_id)")
+    .eq("deck_id", deckId)
+    .eq("decks.owner_id", ownerId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(`Could not load cards: ${error.message}`);
+  return data.map(({ id, front, back, box, created_at }) => ({
+    id,
+    front,
+    back,
+    box,
+    created_at,
+  }));
+}
+
+// Checks the deck is the owner's before inserting. The new card gets box 1
+// from the schema default; the box is never supplied here.
+// Returns whether a card was created (false: deck missing or not the owner's).
+export async function createCard(
+  ownerId: string,
+  deckId: string,
+  front: string,
+  back: string,
+): Promise<boolean> {
+  if (!(await getDeck(ownerId, deckId))) return false;
+  const { error } = await db()
+    .from("cards")
+    .insert({ deck_id: deckId, front, back });
+  if (error) throw new Error(`Could not create card: ${error.message}`);
+  return true;
+}
+
+// Deletes exactly one card, and only if it is in the given deck and that deck
+// is the owner's. Returns whether a card was actually deleted.
+export async function deleteCard(
+  ownerId: string,
+  deckId: string,
+  cardId: string,
+): Promise<boolean> {
+  if (!(await getDeck(ownerId, deckId))) return false;
+  const { data, error } = await db()
+    .from("cards")
+    .delete()
+    .eq("id", cardId)
+    .eq("deck_id", deckId)
+    .select("id");
+  if (error) throw new Error(`Could not delete card: ${error.message}`);
   return data.length > 0;
 }
